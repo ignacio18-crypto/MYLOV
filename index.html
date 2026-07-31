@@ -285,6 +285,77 @@
     line-height:1.6;
   }
 
+  /* ---------- JUEGO ---------- */
+  .juego{
+    text-align:center;
+    padding: 20px 28px 100px;
+  }
+
+  .juego h2{
+    font-size: clamp(1.8rem, 5vw, 2.6rem);
+    font-style:italic;
+    color: var(--rose-soft);
+    margin-bottom: 44px;
+  }
+
+  .juego-box{
+    position:relative;
+    max-width: 460px;
+    height: 200px;
+    margin: 0 auto;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap: 36px;
+  }
+
+  .btn-juego{
+    font-family:'Quicksand', sans-serif;
+    font-weight:600;
+    font-size: 1.05rem;
+    letter-spacing: 0.03em;
+    padding: 14px 36px;
+    border-radius: 999px;
+    cursor:pointer;
+    transition: transform 0.15s ease, background 0.25s ease, color 0.25s ease;
+  }
+
+  .btn-si{
+    background: var(--rose);
+    border: 1.5px solid var(--rose);
+    color: var(--bg-deep);
+  }
+
+  .btn-si:hover{
+    transform: translateY(-2px);
+    background: var(--rose-soft);
+  }
+
+  .btn-no{
+    background: transparent;
+    border: 1.5px solid var(--line);
+    color: var(--cream);
+    position:relative;
+  }
+
+  .btn-no.escapando{
+    position:absolute;
+    transition: left 0.28s ease, top 0.28s ease;
+  }
+
+  .btn-juego:focus-visible{
+    outline: 2px solid var(--gold);
+    outline-offset: 3px;
+  }
+
+  #respuesta-juego{
+    margin-top: 30px;
+    font-style: italic;
+    font-size: 1.3rem;
+    color: var(--gold);
+    min-height: 1.6em;
+  }
+
   /* ---------- FINAL ---------- */
   .final{
     text-align:center;
@@ -418,6 +489,16 @@
   </div>
 </section>
 
+<!-- ================= JUEGO ================= -->
+<section class="juego">
+  <h2>¿Me quieres?</h2>
+  <div class="juego-box" id="juego-box">
+    <button class="btn-juego btn-si" id="btn-si">Sí</button>
+    <button class="btn-juego btn-no" id="btn-no">No</button>
+  </div>
+  <div id="respuesta-juego"></div>
+</section>
+
 <!-- ================= FINAL ================= -->
 <section class="final">
   <h2>Solo quería decirte esto</h2>
@@ -534,9 +615,8 @@ const vineObserver = new IntersectionObserver((entries) => {
 }, { threshold: 0.1 });
 vineObserver.observe(document.querySelector('.vine-wrap'));
 
-/* ======= ESTALLIDO DE CORAZONES ======= */
-document.getElementById('boton').addEventListener('click', (e) => {
-  const rect = e.target.getBoundingClientRect();
+/* ======= ESTALLIDO DE CORAZONES (reutilizable) ======= */
+function crearCorazones(rect){
   const count = reduceMotion ? 4 : 16;
   for(let i=0;i<count;i++){
     const h = document.createElement('div');
@@ -548,7 +628,55 @@ document.getElementById('boton').addEventListener('click', (e) => {
     document.body.appendChild(h);
     setTimeout(() => h.remove(), 3000);
   }
+}
+
+document.getElementById('boton').addEventListener('click', (e) => {
+  crearCorazones(e.target.getBoundingClientRect());
 });
+
+/* ======= JUEGO: ¿ME QUIERES? ======= */
+const btnNo = document.getElementById('btn-no');
+const btnSi = document.getElementById('btn-si');
+const juegoBox = document.getElementById('juego-box');
+const respuestaJuego = document.getElementById('respuesta-juego');
+
+function escaparBoton(){
+  const boxRect = juegoBox.getBoundingClientRect();
+  const btnRect = btnNo.getBoundingClientRect();
+
+  const maxLeft = boxRect.width - btnRect.width;
+  const maxTop = boxRect.height - btnRect.height;
+
+  // Si es la primera vez, fijamos su posición actual antes de pasar a absoluto
+  if(!btnNo.classList.contains('escapando')){
+    btnNo.style.left = (btnRect.left - boxRect.left) + 'px';
+    btnNo.style.top = (btnRect.top - boxRect.top) + 'px';
+    btnNo.classList.add('escapando');
+    // forzamos reflow para que la próxima transición sí anime
+    void btnNo.offsetWidth;
+  }
+
+  const nuevoLeft = Math.random() * Math.max(maxLeft, 0);
+  const nuevoTop = Math.random() * Math.max(maxTop, 0);
+
+  btnNo.style.left = nuevoLeft + 'px';
+  btnNo.style.top = nuevoTop + 'px';
+}
+
+// El botón "No" escapa apenas el cursor se acerca
+btnNo.addEventListener('mouseenter', escaparBoton);
+btnNo.addEventListener('touchstart', (e) => { e.preventDefault(); escaparBoton(); }, { passive:false });
+// Por si logra hacer click igual, nunca deja responder que no
+btnNo.addEventListener('click', (e) => { e.preventDefault(); escaparBoton(); });
+btnNo.addEventListener('focus', escaparBoton);
+
+btnSi.addEventListener('click', (e) => {
+  crearCorazones(e.target.getBoundingClientRect());
+  btnNo.style.transition = 'opacity 0.4s ease';
+  btnNo.style.opacity = '0';
+  typewrite(respuestaJuego, 'te quiero más mi amor 💗', 45);
+});
+
 </script>
 
 </body>
